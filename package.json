@@ -1,16 +1,19 @@
 {
   "name": "fold-html-studio",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
-  "description": "A local-first visual editor for standalone HTML presentations and documents.",
+  "description": "Local-first visual editing for HTML reports, slides and articles. Available on the web and as a Chromium extension.",
   "scripts": {
     "build": "node scripts/build.mjs",
     "dev": "node scripts/serve.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:browser": "npm run build && node tests/browser.mjs",
-    "check": "npm test && npm run test:browser",
-    "format": "prettier --write src/*.js src/*.css src/shell.html scripts/*.mjs tests/*.mjs"
+    "check": "npm test && npm run test:browser && npm run test:web",
+    "format": "prettier --write src/*.js src/*.css src/*.html extension/*.js extension/*.html extension/*.json scripts/*.mjs tests/*.mjs",
+    "test:web": "node tests/web.mjs",
+    "test:extension": "npm run build && node tests/extension.mjs",
+    "check:all": "npm run check && node tests/extension.mjs"
   },
   "engines": {
     "node": ">=22"
@@ -21,6 +24,7 @@
   },
   "devDependencies": {
     "esbuild": "0.28.2",
+    "fflate": "0.8.4",
     "playwright": "1.57.0",
     "prettier": "3.7.4"
   },

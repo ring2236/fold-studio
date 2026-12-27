@@ -1,3 +1,4 @@
+import { markRedraws, redrawRules, redrawScript } from './redraw.js';
 import { parse, parseFragment, serialize } from 'parse5';
 import { effectScript, effectCSS, boxMarkup, widgetInner } from './effects.js';
 
@@ -30,7 +31,7 @@ export const editableAttrs = [
   'step',
 ];
 const restricted = new Set(
-  'script noscript template iframe embed object style svg math textarea option select head title link base meta audio video canvas'.split(
+  'script noscript template iframe embed object style foreignObject math textarea option select head title link base meta audio video canvas'.split(
     ' ',
   ),
 );
@@ -47,6 +48,9 @@ export function parseSource(raw) {
     scriptCount = 0,
     relative = false,
     external = false;
+  let htmlCount = 0,
+    vectorCount = 0;
+  const inlineScripts = [];
   const indexes = new Map();
   const visit = (node, parent, skip = false) => {
     const tag = node.tagName,
@@ -58,13 +62,24 @@ export function parseSource(raw) {
     }
     if (tag === 'script' && !node.attrs.some((a) => a.name === 'type' && /json/i.test(a.value)))
       scriptCount++;
+    if (tag === 'script' && !node.attrs.some((a) => a.name === 'src'))
+      inlineScripts.push((node.childNodes || []).map((n) => n.value || '').join(''));
+    const vector = node.namespaceURI === 'http://www.w3.org/2000/svg';
     let id = parent;
-    if (tag && loc?.startTag && inBody && !skip && !restricted.has(tag)) {
-      id = 'e' + nodes.length;
+    if (
+      tag &&
+      loc?.startTag &&
+      inBody &&
+      !skip &&
+      !restricted.has(tag) &&
+      (!vector || ['svg', 'text', 'tspan'].includes(tag))
+    ) {
+      id = vector ? 'v' + vectorCount++ : 'e' + htmlCount++;
       const attrs = Object.fromEntries(node.attrs.map((a) => [a.name, a.value]));
       const rec = {
         id,
         tag,
+        vector,
         parent,
         attrs,
         start: loc.startTag.startOffset,
@@ -76,6 +91,10 @@ export function parseSource(raw) {
         canContain: !!loc.endTag && !voidNames.has(tag),
         children: [],
       };
+      if (['td', 'th'].includes(tag) && rec.canContain && !raw.slice(rec.openEnd, rec.close).trim()) {
+        rec.runs.push({ key: '0', value: '', start: rec.openEnd, end: rec.close, empty: true });
+      }
+      if (tag === 'img' && records[parent]?.tag === 'picture') rec.inPicture = true;
       records[id] = rec;
       nodes.push(rec);
       byNode.set(node, id);
@@ -111,6 +130,7 @@ export function parseSource(raw) {
     if (tag === 'body') inBody = false;
   };
   visit(tree, null);
+  markRedraws(inlineScripts, nodes, records);
   const body = nodes.find((n) => n.tag === 'body');
   if (!nodes.length && !raw.match(/<body\b/i)) {
     // Fragments without an explicit body can still contain useful standalone text.
@@ -231,10 +251,11 @@ export function styleCSS(o = {}) {
 }
 export function editedStyle(r, edit = {}) {
   const base = r.attrs.style || '';
-  const css = styleCSS({
+  let css = styleCSS({
     ...edit.style,
     breaks: Object.values(edit.text || {}).some((t) => t.includes('\n')),
   });
+  if (r.vector) css = css.replace(/(^|;)color:/, '$1fill:');
   return css ? base + (base.trim() && !base.trim().endsWith(';') ? ';' : '') + css : base;
 }
 export function effectAttrs(effect) {
@@ -254,6 +275,8 @@ function patchStart(doc, r, attrs) {
         'data-fold-value',
         'data-fold-box',
         'data-fold-widget',
+        'data-fold-labels',
+        'src',
         'data-notes',
       ].includes(key)
     )
@@ -305,6 +328,16 @@ export function validateGroup(doc, ids) {
   const a = ids.map((k) => doc.records[k]);
   return a.every((r, i) => r?.canContain && r.parent === a[0].parent && (!i || a[i - 1].end <= r.start));
 }
+export function validImage(r, data) {
+  return (
+    r?.tag === 'img' &&
+    !r.inPicture &&
+    !Object.hasOwn(r.attrs, 'srcset') &&
+    typeof data === 'string' &&
+    data.length < 11500000 &&
+    /^data:image\/(?:png|jpeg|webp|gif|avif);base64,[a-zA-Z0-9+/]+={0,2}$/.test(data)
+  );
+}
 export function exportSource(doc, model, ids) {
   const patches = [],
     extras = new Map(),
@@ -327,6 +360,10 @@ export function exportSource(doc, model, ids) {
       const run = r.runs.find((t) => t.key === k);
       if (!run) throw Error('无法定位文字');
       if (text !== run.value) patches.push([run.start, run.end, esc(text)]);
+    }
+    if (edit.image !== undefined) {
+      if (!validImage(r, edit.image)) throw Error('图片格式不符合要求。');
+      setAttr(id, 'src', edit.image);
     }
     const style = editedStyle(r, edit);
     if (style !== (r.attrs.style || '')) setAttr(id, 'style', style);
@@ -361,6 +398,11 @@ export function exportSource(doc, model, ids) {
     insert(o.page === 'body' ? doc.bodyEnd : doc.records[o.page].close, boxMarkup(o));
     effects ||= o.type === 'experiment' || !!o.effect;
   }
+  const labels = redrawRules(doc, model);
+  for (const [id, rules] of labels)
+    setAttr(id, 'data-fold-labels', rules.length ? JSON.stringify(rules) : null);
+  if ([...labels.values()].some((r) => r.length) && !doc.raw.includes('data-fold-redraw="1"'))
+    insert(doc.bodyEnd, '\n<script data-fold-redraw="1">' + redrawScript + '</scr' + 'ipt>\n');
   for (const [id, v] of attrs) {
     const r = doc.records[id];
     patches.push([r.start, r.openEnd, patchStart(doc, r, v)]);

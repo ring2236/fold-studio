@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="referrer" content="no-referrer" />
+    <title>叠页 · 隔离预览</title>
+    <style>
+      body {
+        margin: 0;
+      }
+      iframe {
+        display: block;
+        width: 100vw;
+        height: 100vh;
+        border: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <iframe sandbox="allow-scripts" title="演示内容" referrerpolicy="no-referrer"></iframe>
+    <script>
+      // This MV3 sandbox has no extension APIs. Pass the preview to a second opaque frame once.
+      const channel = new MessageChannel();
+      channel.port1.onmessage = (event) => {
+        channel.port1.close();
+        if (typeof event.data !== 'string') return;
+        const content = document.querySelector('iframe');
+        content.onload = () => content.focus();
+        content.srcdoc = event.data;
+      };
+      parent.postMessage({ type: 'fold:preview', token: location.hash.slice(1) }, '*', [channel.port2]);
+    </script>
+  </body>
+</html>

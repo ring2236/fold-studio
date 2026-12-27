@@ -48,6 +48,8 @@ export class Rail {
     this.observer.disconnect();
     this.cards.clear();
     this.el.replaceChildren();
+    this.s.outline.reset();
+    if (this.s.outline.enabled) return;
     const s = this.s;
     $('#total').textContent = s.list().length;
     $('#railTitle').textContent = s.ids.length ? '幻灯片' : '网页';
@@ -103,6 +105,10 @@ export class Rail {
     if (card.view) card.view.apply(s.model, s.ids, card.id, s.displayClass);
   }
   update(repaint = true) {
+    if (this.s.outline.enabled) {
+      if (repaint) this.s.outline.draw();
+      return;
+    }
     const s = this.s,
       list = s.list();
     const dirty = new Set();

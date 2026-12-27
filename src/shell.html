@@ -14,8 +14,9 @@
     </style>
   </head>
   <body>
+    <!--HOME-->
     <header>
-      <div class="logo"><i data-icon="Layers2"></i></div>
+      <button id="goHome" class="logo" title="首页与最近文件"><i data-icon="Layers2"></i></button>
       <b class="brand">叠页</b>
       <div class="sep"></div>
       <button id="open" class="openBtn" title="打开本地 HTML 或项目文件">
@@ -46,11 +47,21 @@
           </button>
         </div>
         <div id="thumbs"></div>
+        <div id="outline" hidden>
+          <label class="outlineSearch"
+            ><i data-icon="Search"></i
+            ><input type="search" id="findText" placeholder="查找全文" aria-label="查找全文" maxlength="160"
+          /></label>
+          <button id="toTop"><i data-icon="ArrowUpToLine"></i>页首</button>
+          <div id="outlineList"></div>
+          <button id="foldAll" hidden></button>
+        </div>
         <button id="railOpen"><i data-icon="FileInput"></i>拖入 HTML 文件</button>
       </aside>
       <main id="middle">
         <div class="tools">
-          <button id="toggleRail" class="icon" title="显示或隐藏缩略图"><i data-icon="PanelLeft"></i></button
+          <button id="toggleRail" class="icon" title="显示或隐藏目录与缩略图">
+            <i data-icon="PanelLeft"></i></button
           ><span class="sep"></span>
           <button id="pick" class="active" title="选择与移动">
             <i data-icon="MousePointer2"></i><span>选择</span>
@@ -90,6 +101,12 @@
           <button class="icon" id="next" title="下一页"><i data-icon="ChevronRight"></i></button
           ><span class="sep hideSm"></span> <span id="info">双击改字 · 拖动排版</span
           ><span class="push"></span>
+          <select id="readingWidth" hidden aria-label="阅读宽度" title="临时切换阅读宽度，不改变导出文件">
+            <option value="">自适应</option>
+            <option value="1280">桌面 1280</option>
+            <option value="820">平板 820</option>
+            <option value="390">手机 390</option>
+          </select>
           <button class="icon" id="minus" title="缩小"><i data-icon="Minus"></i></button
           ><input id="zoom" type="range" min="10" max="180" aria-label="缩放" /><button
             class="icon"

@@ -1,4 +1,5 @@
 import { clamp } from './model.js';
+import { scrollToNode } from './outline.js';
 import { nodeStyle, rect } from './layout.js';
 import { pickRun, startText, stateForNode, measure, position } from './view.js';
 import { narrow, uid } from './session.js';
@@ -25,18 +26,40 @@ export class Gestures {
       view.hover.hidden = true;
     });
     d.addEventListener('dblclick', (e) => {
-      if (e.target.closest('[contenteditable]')) return;
+      if (e.target.closest('[contenteditable],.fs-label')) return;
       e.preventDefault();
       const id = view.key(e.target);
       if (id) {
         this.a.select(id);
-        this.edit(e);
+        if (s.element?.matches('img')) this.a.photo();
+        else this.edit(e);
       }
     });
     d.addEventListener(
       'click',
       (e) => {
-        if (!e.target.closest('[contenteditable]')) e.preventDefault();
+        if (e.target.closest('[contenteditable],.fs-label')) return;
+        e.preventDefault();
+        if (this.dragged) {
+          this.dragged = false;
+          return;
+        }
+        const summary = e.target.closest('summary');
+        if (summary && e.detail <= 1 && summary.parentElement.matches('details')) {
+          const section = summary.parentElement;
+          section.open = !section.open;
+          s.size();
+          s.outline.syncFolds();
+          return;
+        }
+        const link = e.target.closest('a[href^="#"]');
+        if (link && !s.ids.length && e.detail === 1) {
+          let target;
+          try {
+            target = d.getElementById(decodeURIComponent(link.getAttribute('href').slice(1)));
+          } catch {}
+          if (target?.dataset.fse) s.outline.jump(target.dataset.fse, true);
+        }
       },
       true,
     );
@@ -89,7 +112,8 @@ export class Gestures {
   }
   down(e) {
     const s = this.s;
-    if (e.button !== 0 || e.target.closest('[contenteditable]') || this.current) return;
+    if (e.button !== 0 || e.target.closest('[contenteditable],.fs-label') || this.current) return;
+    this.dragged = false;
     const handle = e.target.closest('.fs-handle')?.dataset.resize;
     const id = handle ? s.selected : s.view.key(e.target);
     s.finish?.();
@@ -127,7 +151,10 @@ export class Gestures {
       this.current = null;
       s.view.gx.hidden = true;
       s.view.gy.hidden = true;
-      if (data.moved) s.changed();
+      if (data.moved) {
+        this.dragged = true;
+        s.changed();
+      }
     };
     data.target.setPointerCapture(e.pointerId);
     data.target.addEventListener('pointermove', move);
@@ -192,7 +219,15 @@ export class Gestures {
   keys(e) {
     const s = this.s,
       a = this.a;
-    if (e.isComposing || e.keyCode === 229 || !s.view || $('#modal').open || e.defaultPrevented) return;
+    if (
+      e.isComposing ||
+      e.keyCode === 229 ||
+      !s.view ||
+      !$('#home').hidden ||
+      $('#modal').open ||
+      e.defaultPrevented
+    )
+      return;
     if (!$('#playback').hidden) {
       if (e.key === 'Escape') a.exit();
       return;
@@ -203,6 +238,35 @@ export class Gestures {
       e.preventDefault();
       fn();
     };
+    if (cmd && key === 'f' && s.outline.enabled) return run(() => s.outline.focus());
+    if (key === 'tab' && s.finish && s.element?.closest('td,th')) {
+      const current = s.element.closest('td,th'),
+        table = current.closest('table');
+      if (table) {
+        const targets = [];
+        for (const row of table.rows)
+          for (const cell of row.cells) {
+            if (!cell.getClientRects().length) continue;
+            const target = [cell, ...cell.querySelectorAll('[data-fse]')].find(
+              (el) =>
+                el.closest('td,th') === cell &&
+                s.view.runs.get(el.dataset.fse)?.length &&
+                el.getClientRects().length &&
+                !el.closest('svg,button,select,textarea'),
+            );
+            if (target) targets.push({ cell, target });
+          }
+        const idx = targets.findIndex((item) => item.cell === current);
+        const next = idx >= 0 && targets[idx + (e.shiftKey ? -1 : 1)]?.target;
+        return run(() => {
+          s.finish?.();
+          if (!next) return;
+          this.a.select(next.dataset.fse);
+          if (!s.ids.length) scrollToNode(s, next, Math.min(150, $('#viewport').clientHeight / 3));
+          this.edit();
+        });
+      }
+    }
     if (cmd && key === 's') return run(e.shiftKey ? a.project : a.save);
     if (cmd && key === 'o') return run(a.open);
     if (e.target.isContentEditable || e.target.matches?.('input,textarea,select,[contenteditable]')) return;

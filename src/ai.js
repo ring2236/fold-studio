@@ -1,3 +1,4 @@
+import { expandParents } from './outline.js';
 import { esc, clamp, label } from './model.js';
 import { makeTasks, applyPatch } from './project.js';
 import { uid, narrow } from './session.js';
@@ -273,10 +274,14 @@ export class Annotations {
       p = s.model.pins.find((p) => p.id === id);
     if (!p) return;
     this.actions.go(s.list().includes(p.page) ? p.page : s.current);
+    if (!s.ids.length) {
+      const target = p.targets.find((id) => s.view.node(id)?.isConnected);
+      if (target) s.outline.jump(target);
+      else $('#viewport').scrollTop = Math.max(0, p.y * s.scale - 120);
+    }
     s.mark = { ...structuredClone(p), active: false };
     this.actions.tab('ai');
     this.draw();
-    if (!s.ids.length) $('#viewport').scrollTop = Math.max(0, p.y * s.scale - 120);
   }
   async click(k, v) {
     const s = this.s;
@@ -388,7 +393,7 @@ export class Annotations {
         }
         for (const b of modal.querySelectorAll('.seg button'))
           b.classList.toggle('active', b.dataset.do === k);
-        if (view) view.apply(k === 'before' ? s.model : next, s.ids, pageId, s.displayClass);
+        if (view) showRevision(k === 'before' ? s.model : next);
       },
       680,
     );
@@ -402,9 +407,14 @@ export class Annotations {
     const d = await loadFrame(frame, s.staticHTML);
     if (!frame.isConnected) return;
     view = new View(s.doc, d);
-    view.apply(next, s.ids, pageId, s.displayClass);
-    if (!s.ids.length)
-      frame.style.marginTop =
-        (-Math.max(0, (rect(view.node(diff[0].id))?.top || 0) - 120) * host.clientWidth) / s.w + 'px';
+    function showRevision(model) {
+      view.apply(model, s.ids, pageId, s.displayClass);
+      const target = view.node(diff[0].id);
+      if (!target || s.ids.length) return;
+      expandParents(target);
+      frame.style.height = Math.max(s.h, d.documentElement.scrollHeight) + 'px';
+      frame.style.marginTop = (-Math.max(0, (rect(target)?.top || 0) - 120) * host.clientWidth) / s.w + 'px';
+    }
+    showRevision(next);
   }
 }

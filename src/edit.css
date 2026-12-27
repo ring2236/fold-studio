@@ -68,3 +68,29 @@ body {
   border: none !important;
   background: #ea538d !important;
 }
+
+summary[data-fse],
+a[data-fse][href^='#'] {
+  cursor: pointer !important;
+}
+td[data-fse]:hover,
+th[data-fse]:hover {
+  box-shadow: inset 0 0 0 1.5px #9184e7;
+}
+.fs-label {
+  all: initial;
+  display: block !important;
+  box-sizing: border-box !important;
+  border: 2px solid #7464ea !important;
+  background: white !important;
+  color: #16243a !important;
+  z-index: 2147483647 !important;
+  border-radius: 6px !important;
+  padding: 0 9px !important;
+  box-shadow: 0 4px 18px #25386722 !important;
+  outline: none !important;
+  font-family: system-ui, sans-serif !important;
+  user-select: text !important;
+  -webkit-user-select: text !important;
+  cursor: text !important;
+}

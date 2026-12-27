@@ -20,7 +20,17 @@ page.on('pageerror', (err) => {
   console.error(err);
 });
 page.on('request', (req) => {
-  if (/^https?:/.test(req.url()) && req.url() !== process.env.FOLD_URL) requests.push(req.url());
+  if (!/^https?:/.test(req.url())) return;
+  const base = process.env.FOLD_URL;
+  const allowed = base
+    ? [
+        base,
+        ...['manifest.webmanifest', 'sw.js', 'fold-192.png', 'fold-512.png', 'index.html'].map(
+          (asset) => new URL(asset, base).href,
+        ),
+      ]
+    : [];
+  if (req.method() !== 'GET' || !allowed.includes(req.url())) requests.push(req.url());
 });
 page.setDefaultTimeout(5000);
 const file = (path) => pathToFileURL(resolve(path)).href;
@@ -30,7 +40,7 @@ const el = (selector) => page.locator(selector);
 const byAction = (name) => el('[data-do="' + name + '"]').last();
 const click = (s) => el(s).click();
 const ready = async () => {
-  await el('#thumbs .thumb.current').waitFor();
+  await el('#thumbs .thumb.current:visible, #outline:visible').first().waitFor();
   await live.locator('body').waitFor();
 };
 const type = async (value) => {
@@ -87,6 +97,7 @@ async function step(name, fn) {
 }
 try {
   await page.goto(studio);
+  if (await el('#home').isVisible()) await click('[data-demo=ride]');
   await ready();
   const original = await readFile('examples/ride.html', 'utf8');
   await step('Launch offline, detect 5 slides, load inert thumbnails and export original', async () => {
@@ -258,6 +269,7 @@ try {
     'Reload a local draft, reopen project with order, notes, annotations and experiments',
     async () => {
       await page.reload();
+      if (await el('#home').isVisible()) await click('[data-demo=ride]');
       await byAction('restore').click();
       await live.locator('#streets.active').waitFor();
       assert.equal(await live.locator('#streets h2').textContent(), '出门看哪三件事？');
@@ -309,8 +321,8 @@ try {
     'A long web page with inline markup, no false slides, original counter and literal pasted text',
     async () => {
       await load('article.html', resolve('examples/article.html'));
-      assert.equal(await el('#railTitle').textContent(), '网页');
-      assert.equal(await el('.thumb').count(), 1);
+      assert.equal(await el('#railTitle').textContent(), '文档目录');
+      assert.equal(await el('#outlineList [data-group]').count(), 3);
       await live.locator('em').dblclick();
       await type('下午三点 <3 & ☀️');
       const output = await download(() => click('#save'), 'article.html');
@@ -349,7 +361,7 @@ try {
     assert.equal(await live.locator('article').first().isVisible(), false);
     assert.equal(await live.locator('article').last().isVisible(), true);
     await click('#undo');
-    assert.equal(await el('#railTitle').textContent(), '网页');
+    assert.equal(await el('#railTitle').textContent(), '文档目录');
     assert.equal(await live.locator('article').first().isVisible(), true);
     assert.equal(await live.locator('article').last().isVisible(), true);
     await click('#redo');

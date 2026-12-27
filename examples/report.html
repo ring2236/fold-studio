@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>潮汐观察站 · 一天里的水位变化</title>
+<style>
+:root{--navy:#183a66;--blue:#1c64ad;--line:#d8e2ed;--slate:#57718c}
+*{box-sizing:border-box}
+body{color:var(--navy);background:#f5f8fc;font:17px/1.82 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;margin:0}
+main,nav>div,header>div,footer{width:min(92vw,994px);margin:auto}
+header{background:#14376a;color:white;overflow:hidden}
+header>div{position:relative;padding:64px 0}
+header svg{position:absolute;right:-46px;top:18px;width:43%;opacity:.94}
+header p,header h1,header small{position:relative;max-width:63%}
+h1,h2,h3{margin:0;line-height:1.45}
+h1{font-size:clamp(33px,4.4vw,54px);margin:12px 0}
+header p{color:#c7defd;margin:0}small{color:#99e8d2;letter-spacing:.1em;font:600 13px/1.45 Menlo,monospace}
+nav{position:sticky;top:0;background:white;z-index:2;border-bottom:1px solid var(--line)}
+nav>div{display:flex;gap:3.8vw;overflow:auto;padding:14px 0}
+a{color:var(--navy);font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap}
+a:hover{color:var(--blue)}
+section{scroll-margin-top:75px;background:white;border:1px solid var(--line);border-radius:14px;margin:22px 0;padding:clamp(21px,4vw,47px)}
+h2{font-size:29px}h2 span{font:500 19px Menlo,monospace;color:#318072;margin-right:15px}
+p{margin:18px 0}h3{font-size:21px;margin:30px 0 11px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-top:27px}
+.stats div{background:#eef5fc;border-radius:10px;padding:18px;font-size:14px;color:var(--slate)}
+.stats strong{display:block;font:600 clamp(22px,3vw,36px)/1.5 Georgia,serif;color:#144073}
+.tag{color:#196e68;background:#e9f8f4;border-left:3px solid #40998b;padding:15px 20px}
+button{cursor:pointer;font:inherit;color:var(--blue);background:#edf4fc;border:none;font-size:15px;padding:8px 18px;border-radius:7px;margin:3px}
+button[aria-pressed=true]{background:#1c64ad;color:white}
+#plot{display:block;width:100%;margin:16px auto}
+#plot text{font:18px Arial,sans-serif;fill:var(--navy)}
+#plot .axis{font-size:15px;fill:var(--slate)}
+#plot rect{transition:height .3s}
+table{width:100%;border-collapse:collapse;margin:24px 0;font-size:16px}
+td,th{text-align:left;padding:13px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#f0f5fb;font-size:14px}
+details{margin:24px 0 0;border:1px solid var(--line);border-radius:9px;padding:14px 20px}
+summary{font-weight:600;color:#1e655c;cursor:pointer}
+footer{color:var(--slate);font-size:14px;padding:10px 0 45px}
+@media(max-width:610px){body{font-size:16px}header>div{padding:34px 0}header svg{opacity:.14;right:-10px;width:65%}header p,header h1{max-width:100%}.stats{gap:6px}.stats div{padding:12px 8px}th,td{font-size:14px;padding:8px}h2{font-size:23px}h2 span{font-size:15px;margin-right:7px}}
+</style>
+</head>
+<body>
+<header><div>
+<svg viewBox="0 0 420 300" aria-label="海面与月亮插图" role="img">
+<circle cx="255" cy="134" r="116" fill="none" stroke="#86c7fd" opacity=".4" stroke-dasharray="2,6"/>
+<circle cx="255" cy="134" r="95" fill="none" stroke="#79bafb" opacity=".55"/>
+<circle cx="255" cy="134" r="70" fill="#f8e9bb"/>
+<path d="M16 149Q91 76 208 146T430 104L435 230H18Z" fill="#4e93e7"/>
+<path d="M-10 172Q96 219 228 156T433 173L433 253H0Z" fill="#a2e5d8"/>
+<path d="M0 168Q70 151 222 203T440 178V276H0Z" fill="#276e9d"/>
+<path d="M-20 208Q60 263 222 220T440 227V312H-20Z" fill="#14376a"/>
+<g fill="#fff"><circle cx="94" cy="81" r="3"/><circle cx="139" cy="63" r="2"/><circle cx="67" cy="53" r="1.5"/><circle cx="377" cy="41" r="3"/></g></svg>
+<small>FIELD NOTES　 /　 07</small>
+<h1>潮汐观察站</h1>
+<p>如果只看中午的一次读数，会漏掉多少变化？沿着一天的六个时刻，读懂一条水位曲线。</p>
+</div></header>
+<nav aria-label="章节"><div><a href="#log">观测记录</a><a href="#compare">对比水位</a><a href="#method">读数方法</a><a href="#conclusion">观察笔记</a></div></nav>
+<main>
+<section id="log">
+<h2><span>01</span>观测记录</h2>
+<p>在虚构的白沙湾，观察员每隔四小时读一次水尺。清晨六点，水面靠近最下面的一排刻线。下午两点，水面已经淹过第二排刻线。</p>
+<div class="stats"><div>观测间隔<strong>4 h</strong></div><div>每天读数<strong>6 次</strong></div><div>对照天数<strong>2 天</strong></div></div>
+<h3>第一天的记录</h3>
+<table><thead><tr><th>读数时刻</th><th>水位（米）</th><th>与上次相比</th></tr></thead><tbody>
+<tr><td>02 时</td><td>1.2</td><td>首次记录</td></tr>
+<tr><td>06 时</td><td>0.8</td><td>下降 0.4 米</td></tr>
+<tr><td>10 时</td><td>1.6</td><td>上升 0.8 米</td></tr>
+<tr><td>14 时</td><td>2.4</td><td>上升 0.8 米</td></tr>
+<tr><td>18 时</td><td>1.8</td><td>下降 0.6 米</td></tr>
+<tr><td>22 时</td><td>1.1</td><td>下降 0.7 米</td></tr>
+</tbody></table>
+<details><summary>为什么先记时间再记读数？</summary><p>同一位置的水位在一天中会上下变化。先固定读数时刻，才能把两天的观测放在一起比较。</p></details>
+</section>
+<section id="compare">
+<h2><span>02</span>对比两天的水位</h2>
+<p>点击下方日期切换图表。比较两天最高的柱子，再看傍晚六点的水位差。</p>
+<div id="switch"><button aria-pressed="true">第一天</button><button aria-pressed="false">第二天</button></div>
+<svg id="plot" viewBox="0 0 720 308" role="img" aria-label="六次水位读数柱状图">
+<text x="18" y="25">水位（米）</text>
+<path d="M20 260H700" stroke="#9db2ca"/>
+<g><rect x="42" y="164" width="76" height="96" rx="5" fill="#498bd9"/><text x="80" y="153" text-anchor="middle">1.2</text><text x="80" y="287" class="axis" text-anchor="middle">02 时</text></g>
+<g><rect x="154" y="196" width="76" height="64" rx="5" fill="#498bd9"/><text x="192" y="185" text-anchor="middle">0.8</text><text x="192" y="287" class="axis" text-anchor="middle">06 时</text></g>
+<g><rect x="266" y="132" width="76" height="128" rx="5" fill="#498bd9"/><text x="304" y="121" text-anchor="middle">1.6</text><text x="304" y="287" class="axis" text-anchor="middle">10 时</text></g>
+<g><rect x="378" y="68" width="76" height="192" rx="5" fill="#128379"/><text x="416" y="57" text-anchor="middle">2.4</text><text x="416" y="287" class="axis" text-anchor="middle">14 时</text></g>
+<g><rect x="490" y="116" width="76" height="144" rx="5" fill="#498bd9"/><text x="528" y="105" text-anchor="middle">1.8</text><text x="528" y="287" class="axis" text-anchor="middle">18 时</text></g>
+<g><rect x="602" y="172" width="76" height="88" rx="5" fill="#498bd9"/><text x="640" y="161" text-anchor="middle">1.1</text><text x="640" y="287" class="axis" text-anchor="middle">22 时</text></g>
+</svg>
+<p class="tag" id="peak" aria-live="polite">第一天的最高读数是 2.4 米，出现在 14 时。</p>
+</section>
+<section id="method">
+<h2><span>03</span>读数方法</h2>
+<p>在水尺旁做一个固定标记，两天都从同一条刻度线开始记录。记录单位统一为米，保留一位小数。</p>
+<h3>把一次观测写清楚</h3>
+<table><tr><th>记录项</th><th>含义</th></tr><tr><td>位置</td><td>白沙湾北侧的同一根水尺</td></tr><tr><td>时刻</td><td>当地时间，按四小时为间隔</td></tr><tr><td>水位</td><td>相对固定参考线的高度</td></tr></table>
+<details><summary>如何复核两天的数据？</summary><p>把两个日期的记录按相同时刻对齐，圈出相差最大的那组读数，并回看原始记录。</p><p>两天的 18 时分别为 1.8 米和 2.2 米，相差 0.4 米。</p></details>
+</section>
+<section id="conclusion">
+<h2><span>04</span>观察笔记</h2>
+<p>第一天六个读数相差最多 1.6 米。第二天最高的读数出现在傍晚，同样的时刻在两天里呈现了不同的位置。</p>
+<p class="tag">一天只有六次记录。两次观测之间的真实最高点或最低点，还需要更密的观测才能确定。</p>
+<h3>留给下一位观察员的问题</h3>
+<p>如果只能再多读一次水尺，你会把它安排在几点？把你的理由写在这里。</p>
+</section>
+</main>
+<footer>虚构站点与示例数据，仅供体验编辑和图表交互。</footer>
+<script>
+const days=[[1.2,.8,1.6,2.4,1.8,1.1],[1.4,.7,1.1,1.9,2.2,1.5]]
+const times=['02','06','10','14','18','22']
+function draw(n){
+ const rows=days[n],max=Math.max(...rows),highest=rows.indexOf(max)
+ const bars=rows.map((v,i)=>{
+  const x=42+i*112,y=260-v*80
+  return '<g><rect x="'+x+'" y="'+y+'" width="76" height="'+(v*80)+'" rx="5" fill="'+(i===highest?'#128379':'#498bd9')+'"/><text x="'+(x+38)+'" y="'+(y-11)+'" text-anchor="middle">'+v+'</text><text x="'+(x+38)+'" y="287" class="axis" text-anchor="middle">'+times[i]+' 时</text></g>'
+ })
+ document.getElementById('plot').innerHTML='<text x="18" y="25">水位（米）</text><path d="M20 260H700" stroke="#9db2ca"/>'+bars.join('')
+ document.getElementById('peak').textContent=(n?'第二天':'第一天')+'的最高读数是 '+max+' 米，出现在 '+times[highest]+' 时。'
+ document.querySelectorAll('#switch button').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===n)))
+}
+document.querySelectorAll('#switch button').forEach((btn,i)=>btn.onclick=()=>draw(i))
+draw(0)
+</script></body></html>

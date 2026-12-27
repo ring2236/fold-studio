@@ -58,6 +58,11 @@ export class View {
       if (!doc.records[id]) continue;
       this.nodes.set(id, el);
       const children = [...el.childNodes].filter((t) => t.nodeType === 3 && t.nodeValue.trim());
+      if (doc.records[id].runs[0]?.empty) {
+        const placeholder = d.createTextNode('');
+        el.replaceChildren(placeholder);
+        children.push(placeholder);
+      }
       this.runs.set(id, children);
     }
     if (!doc.body) this.nodes.set('body', d.body);
@@ -135,6 +140,17 @@ export class View {
       const v = edit.attrs?.[k] ?? r.attrs[k];
       if (v != null) el.setAttribute(k, v);
       else el.removeAttribute(k);
+    }
+    if (r.tag === 'img') {
+      const url =
+        edit.image ??
+        (/^(?:#|data:image\/(?:png|webp|gif|jpeg|avif|svg\+xml)[;,])/i.test(r.attrs.src || '')
+          ? r.attrs.src
+          : null);
+      if (url !== el.getAttribute('src')) {
+        if (url === null) el.removeAttribute('src');
+        else el.setAttribute('src', url);
+      }
     }
     if (el.tagName === 'INPUT' && edit.attrs?.value != null) el.value = edit.attrs.value;
     for (const t of r.runs) {
@@ -286,12 +302,14 @@ export function pickRun(d, view, id, point) {
 export function startText(d, view, id, key, commit, after) {
   const text = view.run(id, key);
   if (!text?.isConnected) return;
+  if (view.doc.records[id]?.vector) return editLabel(d, view, id, text, commit, after);
   const span = d.createElement('span'),
     original = text.nodeValue;
   span.setAttribute('contenteditable', 'plaintext-only');
   span.setAttribute('spellcheck', 'false');
   span.style.cssText =
     'font:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;background:none;display:inline;margin:0;padding:0;min-width:1ch;';
+  if (!original) span.style.display = 'inline-block';
   span.textContent = original;
   text.replaceWith(span);
   view.selected.classList.add('fs-input');
@@ -337,4 +355,46 @@ export function measure(el) {
     spacing: parseFloat(css.letterSpacing) || 0,
     width: el.offsetWidth || rect(el).width,
   };
+}
+
+function editLabel(d, view, id, text, commit, after) {
+  const input = d.createElement('input'),
+    b = view.node(id).getBoundingClientRect();
+  const scale = view.scale,
+    w = Math.min(d.documentElement.clientWidth - 12, Math.max(210 / scale, b.width + 35 / scale));
+  input.className = 'fs-label';
+  input.setAttribute('aria-label', '图表文字');
+  input.style.cssText =
+    'position:fixed!important;top:' +
+    Math.max(0, b.top - 5) +
+    'px!important;left:' +
+    Math.min(Math.max(4, b.left - 5), d.documentElement.clientWidth - w - 6) +
+    'px!important;width:' +
+    w +
+    'px!important;height:' +
+    34 / scale +
+    'px!important;font-size:' +
+    15 / scale +
+    'px!important';
+  input.value = text.nodeValue;
+  d.documentElement.append(input);
+  let done = false;
+  const finish = (cancel = false) => {
+    if (done) return;
+    done = true;
+    const value = input.value;
+    input.remove();
+    if (!cancel && value !== text.nodeValue) commit(value);
+    after();
+  };
+  input.addEventListener('blur', () => finish());
+  input.addEventListener('keydown', (e) => {
+    if (!e.isComposing && ['Escape', 'Enter'].includes(e.key)) {
+      e.preventDefault();
+      finish(e.key === 'Escape');
+    }
+  });
+  input.focus({ preventScroll: true });
+  input.select();
+  return finish;
 }

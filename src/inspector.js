@@ -1,3 +1,4 @@
+import { keepLabel } from './redraw.js';
 import { esc, clamp, label, editableAttrs } from './model.js';
 import { titleFor, pxColor } from './layout.js';
 import { allowAttribute, canAttach } from './project.js';
@@ -188,6 +189,46 @@ function formatPanel(s) {
       button('reset', 'RotateCcw', '还原这个元素'),
     textFields || '<p>拖动调整整体位置，或直接选中需要编辑的文字。</p>',
   );
+  let context = '';
+  if (r?.tag === 'img') {
+    context = group(
+      icon('Image') + '内嵌图片',
+      '<p>' +
+        (el.naturalWidth ? el.naturalWidth + ' × ' + el.naturalHeight + ' px' : '原图未在画布中加载') +
+        '</p>' +
+        action('photo', '查看大图', 'ZoomIn', 'secondary') +
+        (el.closest('picture') || r.attrs.srcset !== undefined
+          ? '<p>响应式图片可能引用多个文件，保留其资源配置。</p>'
+          : action('replaceImage', '替换图片', 'ImagePlus')),
+    );
+  } else if (el.closest('td,th') && !r?.vector) {
+    const cell = el.closest('td,th');
+    context = group(
+      icon('Table2') +
+        '表格 · 第 ' +
+        (cell.parentElement.rowIndex + 1) +
+        ' 行，第 ' +
+        (cell.cellIndex + 1) +
+        ' 列',
+      '<p>双击编辑。按 Tab 跳到下一个可编辑的单元格，Shift + Tab 返回上一格。</p>',
+    );
+  } else if (r?.tag === 'svg') {
+    context = group(
+      icon('ChartNoAxesColumn') + '矢量图',
+      '<p>双击图表里的文字可直接改标签。点击预览查看图表切换。</p>' + action('play', '预览这一带', 'Play'),
+    );
+  }
+  if (r?.redraw && runs.length) {
+    const distinct = r.runs.some((t) => t.unique);
+    context += group(
+      '脚本会重绘这块内容',
+      distinct
+        ? '<label class="syncText"><input type="checkbox" data-set="sync" ' +
+            (keepLabel(r, s.model.edits[s.selected]) ? 'checked' : '') +
+            '>重绘后保留文字</label><p>仅替换原容器里唯一、完全匹配的原文。纯数值默认跟随脚本计算。改文字不会改变数据或图形，请预览核对。</p>'
+        : '<p class="warn">原文在重绘区域重复出现，运行脚本后可能恢复。请在预览中核对。</p>',
+    );
+  }
   const font = selectField(
     'style:font',
     '字体',
@@ -232,7 +273,7 @@ function formatPanel(s) {
       unit('style:line', '行距', line, 0.65, 5, 0.05) +
       unit('style:spacing', '字距', spacing, -30, 100, 0.5) +
       '</div>' +
-      palette('color', pxColor(css.color)),
+      palette('color', pxColor(r?.vector ? css.fill : css.color)),
   );
   const grid = css.display.includes('grid'),
     cols = css.gridTemplateColumns.split(/\s+/).map(parseFloat);
@@ -257,6 +298,7 @@ function formatPanel(s) {
   );
   return (
     controls +
+    context +
     (runs.length || (el.textContent.trim() && !box) ? chars : '') +
     layout +
     attrsPanel(s, s.selected) +
@@ -444,7 +486,8 @@ export class Inspector {
     )
       return;
     const updates = () => {
-      if (op === 'text') s.setText(id, k, v);
+      if (op === 'sync') s.edit(id).sync = el.checked;
+      else if (op === 'text') s.setText(id, k, v);
       else if (op === 'style') {
         if (k === 'font' && !v) {
           if (s.edit(id).style) delete s.edit(id).style.font;

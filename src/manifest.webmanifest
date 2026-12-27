@@ -1,0 +1,23 @@
+{
+ "name": "叠页 Fold Studio",
+ "short_name": "叠页",
+ "description": "在本机编辑 HTML 长报告、幻灯片与网页，保留原有交互。",
+ "lang": "zh-CN",
+ "id": "./",
+ "scope": "./",
+ "start_url": "./",
+ "display": "standalone",
+ "background_color": "#ffffff",
+ "theme_color": "#5746d6",
+ "icons": [
+   {"src":"./fold-192.png","type":"image/png","sizes":"192x192"},
+   {"src":"./fold-512.png","type":"image/png","sizes":"512x512"}
+ ],
+ "file_handlers": [
+   {"action":"./","accept":{"text/html":[".html",".htm"]}}
+ ],
+ "shortcuts":[
+   {"name":"长报告示例","url":"./?demo=report"},
+   {"name":"幻灯片示例","url":"./?demo=ride"}
+ ]
+}

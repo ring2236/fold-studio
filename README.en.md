@@ -1,41 +1,52 @@
 # Fold Studio · 叠页
 
-Edit standalone HTML slides and documents in a browser. Double-click to rewrite text, drag to adjust the layout and reorder slides, and download HTML that keeps the original scripts.
+Edit standalone HTML reports, slides and articles in a browser. Double-click text, drag objects and export a copy with the original scripts. The interface is in Simplified Chinese.
 
-**[Open the editor](https://ring2236.github.io/fold-studio/) · [Download the offline HTML](https://github.com/ring2236/fold-studio/releases/latest/download/Fold-Studio.html) · [中文](README.md)**
+**[Open the editor](https://ring2236.github.io/fold-studio/) · [Try a report](https://ring2236.github.io/fold-studio/?demo=report) · [Chrome extension](EXTENSION.md) · [Offline HTML](https://github.com/ring2236/fold-studio/releases/latest/download/Fold-Studio.html) · [中文](README.md)**
 
-![The Fold Studio workspace with a five-slide cycling presentation](assets/editor.png)
+[![A long report with a chapter outline and an editable SVG chart](assets/report.png)](https://ring2236.github.io/fold-studio/?demo=report)
 
 ## Quick start
 
-The interface is in Simplified Chinese. Open the online editor or download `Fold-Studio.html` and open it in a recent desktop browser. No account, installation or API key is required.
+1. Open the website and drag in a UTF-8 HTML file. Use **打开本地文件** to pick a file, or paste HTML on the home screen. A single Markdown code block also works. No account or installation is required.
+2. Double-click text. Press Enter to finish, Shift + Enter for a line break and Esc to cancel. Drag an object, use the right handle to change its width or the corner handle to scale it.
+3. Click **检查** to check for clipping and asset dependencies. Use **预览** to run trusted inline scripts in a sandboxed preview.
+4. **导出 HTML** downloads a copy. The arrow beside **打开文件** opens a menu for copying the HTML source or saving a `.fold.json` project with the original, annotations, changes and settings. Keep project files private if they contain sensitive information.
 
-1. Use **打开文件** to open a UTF-8 HTML file or drag one onto the window. The arrow beside this button opens examples and project controls.
-2. Double-click text to edit. Press Enter to finish, Shift + Enter for a line break, and Esc to cancel. Drag a selected object, use the right handle to change width, and the corner handle to scale.
-3. Reorder slides by dragging thumbnails. Use Alt + Up or Down with a focused thumbnail for keyboard reordering. Use the gear above the thumbnails to switch between a continuous document and sibling slide elements selected by CSS.
-4. **交互** adds click-to-reveal answers, explanations, cycling text or a slider with a live calculation. **检查** flags possible clipping and asset dependencies. **预览** runs inline scripts in a sandboxed preview.
-5. **导出 HTML** downloads a new webpage. **另存可编辑项目** in the file menu saves the original HTML, annotations, changes and settings in a `.fold.json` file. Keep project files private if the source contains private information.
+## Examples
 
-Try the included [slide deck](examples/ride.html) and [article](examples/article.html).
+- [Report](https://ring2236.github.io/fold-studio/?demo=report). Use the chapter outline and search inside collapsed sections. Move between table cells with Tab or Shift + Tab. Double-click an SVG label, then preview the chart and switch dates. The preview attempts to return to your reading position. The exported page retains its original disclosure defaults.
+- [Slides](https://ring2236.github.io/fold-studio/?demo=ride). Drag thumbnails to reorder slides, or use Alt + Up or Down on a focused thumbnail. Use **交互** to add explanations, click-to-reveal answers, cycling text or a slider with a live calculation.
+- [Article](https://ring2236.github.io/fold-studio/?demo=article). Edit a highlighted phrase and try the original counter in preview.
+
+## Choosing how to open files
+
+The [web app](https://ring2236.github.io/fold-studio/) caches its public shell for offline use after a successful first load in supported browsers. **安装应用** offers a desktop shortcut or installation instructions. Browsers that support file handles can keep up to five recent entries on this device. Reopening may require permission.
+
+The optional Manifest V3 [extension ZIP](https://github.com/ring2236/fold-studio/releases/latest/download/Fold-Studio-Extension.zip) is distributed through GitHub Releases. Unpack it, open `chrome://extensions`, enable developer mode and load the folder containing `manifest.json`. To open the on-disk source of the current local HTML tab, enable file URL access in extension details and click the toolbar icon. Otherwise, pick a file manually. Its only host permission is `file:///*`. The extension does not scrape websites. See Chrome’s [unpacked extension instructions](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world) and [file access controls](https://developer.chrome.com/docs/extensions/develop/concepts/declare-permissions).
+
+You can also open the [offline single file](https://github.com/ring2236/fold-studio/releases/latest/download/Fold-Studio.html). It starts with the slide demo. Click the logo to go home.
 
 ## AI-assisted revisions
 
-Use **圈选批注** to mark a region and write instructions. Export the task JSON, share it with a model of your choice and import its proposed patch. Fold checks the revision, permitted targets and field types. Review the changes and a visual comparison before applying them. The entire patch can be undone.
+Use **圈选批注** to mark content, specify a change and list what to preserve. Export the task JSON, share it with a model you choose and import its proposed patch. Fold verifies the revision, permitted targets and field types. Compare the before and after views before applying the patch. Undo works on the whole batch.
 
-The editor does not call an AI service. Task files contain selected text, annotations, styles and interaction values. Inspect them before sharing. See the [patch guide](AI.md).
+Fold does not call an AI service. Task files include selected text, annotations, styles and interaction values. Inspect them before sharing. See the [patch guide](AI.md).
 
 ## Compatibility and privacy
 
-- Best suited to standalone HTML with static content and inline assets. Common sibling structures such as `.slide`, `[data-slide]` and Reveal-style sections are detected. Long documents work as one scrollable canvas.
-- Source scripts are paused during editing. Changes are written at source locations. Untouched markup and scripts are retained. Sorting moves complete sibling blocks and leaves hard-coded page numbers in scripts unchanged.
-- Script-generated content, nested slide stacks, Canvas and text inside SVG are outside the direct editing model. External files are blocked on the canvas and in preview. Exports keep their original paths. Make sure relative assets are still available beside the downloaded file.
-- Import processing happens in your browser. The editor does not upload your document. Drafts use local browser storage and may be cleared or unavailable. Use the project file for durable backups.
-- **Preview and open only HTML you trust.** Exported HTML preserves original script behavior, including any network or storage access it implements. Validate the result in its intended browser.
+- Designed for static markup with inline assets. The editor recognizes common sibling slide structures such as `.slide`, `[data-slide]` and Reveal-style sections. The left sidebar settings let you use a continuous document or specify a CSS selector for slides.
+- Edits use the original source locations. Sorting moves complete sibling blocks. Hard-coded slide indices in scripts remain unchanged.
+- You can edit existing SVG `text` and `tspan` content. For recognized redraws targeting a literal element ID, an optional small helper reapplies an unambiguous exact label match in the same container. Numerical readings follow the original code by default. Editing text does not update formulas or geometry.
+- Embedded images can be enlarged. Simple single-source image elements can be replaced with PNG, JPEG, WebP, GIF or AVIF files up to 8 MB each.
+- Content created entirely at runtime, nested slide stacks, Canvas drawings and framework applications may not be editable. The editor and preview restrict external dependencies. Exports retain the original URLs and relative paths.
+- Imports stay in your browser. The editor does not upload your document. Drafts use local browser storage and may be cleared or unavailable. Keep project backups.
+- **Preview and open only HTML you trust.** Exported pages retain the original scripts, including any network or storage access they implement. Check the result in the target browser.
 
 ## Development
 
-Requires Node.js 22 or later. Run `npm ci` and `npm run build` to create `docs/index.html` and its identical offline copy `dist/Fold-Studio.html`. Run `npm run dev` to serve it on [localhost](http://127.0.0.1:4180).
+Use Node.js 22 or later. Run `npm ci` and `npm run build` to create the hosted app in `docs/`, the offline copy in `dist/Fold-Studio.html`, the unpacked extension in `dist/extension/`, the extension ZIP and checksums. Run `npm run dev` to serve the editor on [localhost](http://127.0.0.1:4180).
 
-Run `npx playwright install chromium` followed by `npm run check`. To use a locally installed Chrome, run `CHROME_CHANNEL=chrome npm run check`.
+Run `npx playwright install chromium` followed by `npm run check:all`. For browser tests using an existing desktop Chrome installation, use `CHROME_CHANNEL=chrome npm run check`. Extension tests use a temporary Playwright Chromium profile and invoke the registered action handler.
 
-[Third-party notices](THIRD_PARTY_NOTICES.txt) · [Report a problem with a minimal, redacted example](https://github.com/ring2236/fold-studio/issues/new)
+[Third-party notices](THIRD_PARTY_NOTICES.txt) · [Report a problem with a minimal redacted example](https://github.com/ring2236/fold-studio/issues/new)

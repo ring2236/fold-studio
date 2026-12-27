@@ -1,8 +1,14 @@
+import { receiveFile, extensionPreview } from './extension.js';
+import { Library, hosted, inExtension, installWebApp } from './library.js';
+import report from '../examples/report.html';
+import { showImage, replaceImage } from './media.js';
 import sample from '../examples/ride.html';
 import article from '../examples/article.html';
 import { noteInfo, previewHTML, clamp } from './model.js';
 import { decodeProject, project } from './project.js';
 import { Session, narrow } from './session.js';
+import { readingPoint, previewAt, setupReading } from './reading.js';
+import { Outline } from './outline.js';
 import { Rail } from './rail.js';
 import { Inspector } from './inspector.js';
 import { Annotations } from './ai.js';
@@ -20,13 +26,37 @@ const actions = {
   exit,
   save,
   drop,
+  report: () => openSource(report, '潮汐观察站.html', true),
+  home: () => library.show(),
+  paste: (raw) => openSource(raw, '粘贴的网页.html'),
+  copySource: async () => {
+    s.finish?.();
+    const html = s.html();
+    try {
+      await navigator.clipboard.writeText(html);
+      notice('已复制编辑后的 HTML 源码。');
+    } catch {
+      const modal = dialog(
+        '复制 HTML 源码',
+        '<p>浏览器无法自动复制。请按 ⌘ / Ctrl + C 复制选中的代码。</p><textarea id="pastedHTML" aria-label="HTML 源码" readonly></textarea><div class="row end"><button class="primary" data-do="done">完成</button></div>',
+        closeModal,
+        670,
+      );
+      const input = $('#pastedHTML', modal);
+      input.value = html;
+      input.focus();
+      input.select();
+    }
+  },
   article: () => openSource(article, '窗边植物笔记.html', true),
   ride: () => openSource(sample, '十分钟骑行圈.html', true),
   project: saveProject,
-  open: () => $('#file').click(),
+  open: () => library.pick(),
   clearDraft,
   review: () => preflight(s, actions),
   settings: () => settings(s),
+  photo: () => showImage(s),
+  replaceImage: () => replaceImage(s),
   text: () => gestures.insert('text'),
   widget: () => gestures.insert('experiment'),
   target: () => ai.begin(true),
@@ -44,16 +74,30 @@ const actions = {
     const page = s.pageFor(id);
     if (s.list().includes(page)) go(page);
     select(id);
-    s.element?.scrollIntoView({ block: 'nearest' });
+    if (s.element && !s.ids.length) s.outline.jump(id, true);
+    else s.element?.scrollIntoView({ block: 'nearest' });
   },
 };
+const library = new Library(s, actions, readFile);
+s.outline = new Outline(s, actions);
+setupReading(s, actions);
+s.onReadWidth = () => inspector.render();
 const rail = new Rail(s, go, (id, to) => s.reorder(id, to));
 const ai = new Annotations(s, actions),
   inspector = new Inspector(s, actions, ai),
   gestures = new Gestures(s, actions);
 
 s.onLoad = () => {
+  library.hide();
   gestures.attach();
+  const localView = s.view;
+  s.d.addEventListener(
+    'load',
+    (e) => {
+      if (s.view === localView && e.target.matches?.('img')) requestAnimationFrame(() => s.size());
+    },
+    true,
+  );
   rail.reset();
   if (narrow()) $('#desk').classList.add('noRail', 'noSide');
   s.showNotes = !!s.ids.length && !narrow();
@@ -62,7 +106,10 @@ s.onLoad = () => {
   Promise.all([...s.d.images].map((img) => img.decode?.().catch(() => {}))).then(() => s.size());
   if (s.doc.external || s.doc.relative) notice('已保留资源路径。静态画布不加载外部文件。');
 };
-s.onSize = () => ai.draw();
+s.onSize = () => {
+  ai.draw();
+  s.outline.sync();
+};
 s.resetRail = () => rail.reset();
 s.render = render;
 s.offerDraft = (draft) => {
@@ -104,6 +151,7 @@ function status() {
         : '双击改字 · 拖动排版';
   $('#notesBtn').classList.toggle('active', s.showNotes);
   $('#notesBtn').hidden = !s.ids.length;
+  s.outline.status();
 }
 function syncNotes() {
   const info = noteInfo(s.doc, s.current),
@@ -120,7 +168,10 @@ function render({ keepProps = false, reset = false, scroll = false } = {}) {
   status();
   syncNotes();
   rail.update();
-  if (scroll) rail.reveal();
+  if (scroll) {
+    rail.reveal();
+    if (s.outline.enabled && s.element) s.outline.jump(s.selected, true);
+  }
   if (!keepProps) inspector.render(reset);
   ai.draw();
 }
@@ -203,8 +254,13 @@ function play() {
       closeModal();
       $('#playback').hidden = false;
       const frame = $('#show');
+      const html = previewAt(previewHTML(raw), readingPoint(s));
+      if (inExtension) {
+        s.endPreview = extensionPreview(frame, html);
+        return;
+      }
       frame.onload = () => frame.focus();
-      s.previewURL = URL.createObjectURL(new Blob([previewHTML(raw)], { type: 'text/html;charset=utf-8' }));
+      s.previewURL = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
       frame.src = s.previewURL;
     };
     if (s.example || s.trusted === s.sha) run();
@@ -223,12 +279,14 @@ function play() {
   }
 }
 function exit() {
+  s.endPreview?.();
+  s.endPreview = null;
   $('#show').onload = null;
   $('#show').removeAttribute('src');
   if (s.previewURL) URL.revokeObjectURL(s.previewURL);
   s.previewURL = null;
   $('#playback').hidden = true;
-  $('#live').focus();
+  $('#live').focus({ preventScroll: true });
 }
 async function openSource(raw, name, example = false, state = null) {
   try {
@@ -251,6 +309,7 @@ async function openSource(raw, name, example = false, state = null) {
       return;
     }
     await load();
+    return true;
   } catch (err) {
     notice(err.message, true);
   }
@@ -284,11 +343,22 @@ function drop(e) {
     notice('请一次打开一个 HTML 或项目文件。');
     return;
   }
-  readFile(files[0]);
+  const file = files[0];
+  const item = e.dataTransfer.items?.[0];
+  if (hosted && typeof item?.getAsFileSystemHandle === 'function') {
+    item
+      .getAsFileSystemHandle()
+      .catch(() => null)
+      .then((handle) => library.import(file, handle));
+  } else readFile(file);
 }
 function setZoom(v) {
+  const vport = $('#viewport');
+  const old = s.scale,
+    top = vport.scrollTop;
   s.zoom = v ? clamp(v, 0.1, 1.8) : 0;
   s.size();
+  if (!s.ids.length) vport.scrollTop = (top / old) * s.scale;
 }
 const clicks = {
   open: actions.open,
@@ -302,8 +372,8 @@ const clicks = {
   play,
   exit,
   pageset: actions.settings,
-  prev: () => go(s.previous(-1)),
-  next: () => go(s.previous(1)),
+  prev: () => (s.outline.enabled ? s.outline.go(s.outline.index - 1) : go(s.previous(-1))),
+  next: () => (s.outline.enabled ? s.outline.go(s.outline.index + 1) : go(s.previous(1))),
   minus: () => setZoom(s.scale - 0.1),
   plus: () => setZoom(s.scale + 0.1),
   fit: () => setZoom(0),
@@ -379,4 +449,12 @@ matchMedia('(max-width:690px)').addEventListener('change', (e) => {
   $('#desk').classList.toggle('noSide', e.matches);
   $('#desk').classList.toggle('noRail', e.matches);
 });
-actions.ride();
+const params = new URLSearchParams(location.search);
+const demo = params.get('demo');
+installWebApp();
+library.allowLaunch();
+if (inExtension) {
+  receiveFile(library, openSource);
+} else if (['article', 'report', 'ride'].includes(demo)) actions[demo]();
+else if (hosted || params.has('open')) library.show();
+else actions.ride();

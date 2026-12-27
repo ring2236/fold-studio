@@ -1,4 +1,4 @@
-import { blank, editableAttrs, exportSource, fonts, label } from './model.js';
+import { validImage, blank, editableAttrs, exportSource, fonts, label } from './model.js';
 
 export const projectFormat = 'fold/project@1',
   taskFormat = 'fold/tasks@1',
@@ -69,6 +69,7 @@ export function getEffect(r, ed) {
 }
 export const canAttach = (r) =>
   r &&
+  !r.vector &&
   ![
     'body',
     'button',
@@ -93,7 +94,9 @@ export function allowAttribute(r, key) {
   return Object.hasOwn(r.attrs, key) || ['title', 'aria-label'].includes(key);
 }
 function edit(r, ed) {
-  only(ed, ['style', 'attrs', 'text', 'effect', 'deleted', 'widget']);
+  only(ed, ['style', 'attrs', 'text', 'effect', 'deleted', 'widget', 'sync', 'image']);
+  if (ed.image !== undefined) check(validImage(r, ed.image), '项目中的图片格式不正确。');
+  if (ed.sync !== undefined) check(r.redraw && typeof ed.sync === 'boolean');
   if (ed.widget !== undefined) {
     check(r.attrs['data-fold-box'] === 'experiment' && r.canContain);
     validateWidget(ed.widget);

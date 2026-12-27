@@ -1,0 +1,65 @@
+<section id="home" hidden aria-labelledby="welcome">
+  <div class="homeNav">
+    <div class="logo"><i data-icon="Layers2"></i></div>
+    <b>叠页 <span>Fold Studio</span></b>
+    <button class="push" id="resume" hidden><i data-icon="ArrowLeft"></i>返回编辑</button>
+    <button id="installApp"><i data-icon="MonitorDown"></i>安装应用</button>
+    <a
+      id="extensionDocs"
+      href="https://github.com/ring2236/fold-studio/blob/main/EXTENSION.md"
+      target="_blank"
+      rel="noopener noreferrer"
+      ><i data-icon="Puzzle"></i>浏览器扩展</a
+    >
+    <a
+      href="https://github.com/ring2236/fold-studio"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="GitHub 仓库"
+      ><i data-icon="Github"></i>GitHub</a
+    >
+  </div>
+  <div class="homeBody">
+    <div class="welcome">
+      <h1 id="welcome">直接编辑你的 HTML</h1>
+      <p>修改文字，拖动排版，保留网页原有的交互。</p>
+    </div>
+    <p id="homeNote" hidden></p>
+    <div id="fileArea">
+      <span class="fileScene" aria-hidden="true"
+        ><i></i><b><i data-icon="FileCode2"></i></b
+      ></span>
+      <div class="openActions">
+        <button id="homeOpen" class="openAction"><i data-icon="FolderOpen"></i>打开本地文件</button>
+        <button id="pasteCode"><i data-icon="ClipboardPaste"></i>粘贴源码</button>
+      </div>
+      <span class="dropHint">或把 HTML、HTM、.fold.json 项目拖到这里</span>
+    </div>
+    <p class="privacy"><i data-icon="ShieldCheck"></i>文件在本机处理，编辑器不会上传原文</p>
+    <div id="recent" hidden>
+      <div class="row">
+        <h2>最近打开</h2>
+        <button id="recentClear" class="push">清空列表</button>
+      </div>
+      <div id="recentList"></div>
+    </div>
+    <h2>试用示例</h2>
+    <div class="demoGrid">
+      <button data-demo="report">
+        <div class="sampleArt journal"><i></i><b></b><em></em></div>
+        <span><b>潮汐观察站</b><small>长报告 · 目录与动态图表</small></span
+        ><i data-icon="ArrowUpRight"></i>
+      </button>
+      <button data-demo="ride">
+        <div class="sampleArt routeArt"><i></i></div>
+        <span><b>十分钟骑行圈</b><small>幻灯片 · 排序与参数实验</small></span
+        ><i data-icon="ArrowUpRight"></i>
+      </button>
+      <button data-demo="article">
+        <div class="sampleArt leafArt"><i></i></div>
+        <span><b>窗边植物笔记</b><small>文章 · 富文本与计数</small></span
+        ><i data-icon="ArrowUpRight"></i>
+      </button>
+    </div>
+  </div>
+</section>

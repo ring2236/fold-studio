@@ -212,3 +212,111 @@ test('JSON project round trip includes editable state, rejects malformed fields 
   assert.throws(() => validateState(doc, { ...m, edits: { [id]: { attrs: { onclick: 'fn()' } } } }));
   assert.throws(() => validateState(doc, { ...m, pins: [{ ...m.pins[0], targets: ['__proto__'] }] }));
 });
+
+test('long reports keep HTML keys stable, include inline SVG text and leave untouched bytes alone', () => {
+  const raw =
+    '<body><p>One</p><svg><g><text>甲<tspan>乙</tspan></text></g><foreignObject><p>Skip</p></foreignObject></svg><p>Two</p></body>';
+  const doc = parseSource(raw);
+  assert.deepEqual(
+    doc.nodes.map((r) => [r.id, r.tag]),
+    [
+      ['e0', 'body'],
+      ['e1', 'p'],
+      ['v0', 'svg'],
+      ['v1', 'text'],
+      ['v2', 'tspan'],
+      ['e2', 'p'],
+    ],
+  );
+  assert.doesNotMatch(inertHTML(doc), /foreignobject|Skip/i);
+  const m = blank();
+  m.edits.v2 = { text: { 0: '标签 <3 & 😀' } };
+  assert.equal(exportSource(doc, m, []), raw.replace('乙', '标签 &lt;3 &amp; 😀'));
+  const report = demo('report');
+  assert.equal(exportSource(parseSource(report), blank(), []), report);
+});
+test('redrawn labels are scoped to their container, replace only exact unique runs, and may opt out', () => {
+  const raw =
+    '<body><svg id="chart"><text>North</text><text>1</text><text>1</text></svg><p>North</p><script>document.getElementById("chart").innerHTML = data</script></body>';
+  const doc = parseSource(raw),
+    m = blank();
+  assert.equal(find(doc, 'p').redraw, undefined);
+  assert.deepEqual(
+    doc.nodes.filter((n) => n.tag === 'text').map((n) => n.runs[0].unique),
+    [true, false, false],
+  );
+  m.edits.v2 = { text: { 0: '2' } };
+  assert.equal(exportSource(doc, m, []), raw.replace('>1<', '>2<'));
+  m.edits.v1 = { text: { 0: '北' } };
+  const out = exportSource(doc, m, []);
+  assert.equal(script(out)[0], script(raw)[0]);
+  assert.equal(script(out).length, 2);
+  const after = parseSource(out);
+  assert.deepEqual(JSON.parse(byId(after, 'chart').attrs['data-fold-labels']), [['text', 'North', '北']]);
+  const newer = blank();
+  newer.edits.v1 = { text: { 0: '北部' } };
+  const second = exportSource(after, newer, []);
+  assert.equal(script(second).length, 2);
+  assert.deepEqual(JSON.parse(byId(parseSource(second), 'chart').attrs['data-fold-labels']), [
+    ['text', 'North', '北部'],
+  ]);
+  m.edits.v1.sync = false;
+  assert.equal(exportSource(doc, m, []), raw.replace('>1<', '>2<').replace('North', '北'));
+});
+test('simple blank cells are editable without disturbing attributes, comments or inline markup', () => {
+  const raw =
+    '<table><tr><td></td><td class=d>  </td><td><b>藏</b></td><td><!-- template --></td></tr></table>';
+  const doc = parseSource(raw),
+    m = blank();
+  const cells = doc.nodes.filter((n) => n.tag === 'td');
+  assert.equal(exportSource(doc, blank(), []), raw);
+  assert.deepEqual(
+    cells.map((c) => c.runs.length),
+    [1, 1, 0, 0],
+  );
+  m.edits[cells[0].id] = { text: { 0: '甲' } };
+  m.edits[cells[1].id] = { text: { 0: '乙 < 丙' } };
+  assert.equal(
+    exportSource(doc, m, []),
+    raw.replace('<td></td>', '<td>甲</td>').replace('>  <', '>乙 &lt; 丙<'),
+  );
+});
+test('image replacement supports local raster data only on single-source images', () => {
+  const src = 'data:image/png;base64,iVBORw0KGgo=';
+  const raw = '<img alt="a" src="image.png" onclick="zoom(this)">';
+  const doc = parseSource(raw),
+    m = blank();
+  m.edits.e0 = { image: src };
+  validateState(doc, m);
+  assert.equal(exportSource(doc, m, []), raw.replace('image.png', src));
+  for (const bad of [
+    'https://example.org/a.png',
+    'data:image/svg+xml;base64,YQ==',
+    'data:image/png;base64,abc" onload="abc',
+  ]) {
+    assert.throws(() => validateState(doc, { ...m, edits: { e0: { image: bad } } }));
+  }
+  assert.throws(() => validateState(parseSource('<img srcset="a 1x,b 2x">'), m));
+  assert.throws(() =>
+    validateState(parseSource('<picture><img></picture>'), { ...m, edits: { e1: { image: src } } }),
+  );
+});
+test('paste accepts plain HTML and a single code fence, preserving UTF-8 and markup', async () => {
+  const { sourceText } = await import('../src/source.js');
+  const raw = '\uFEFF<!doctype html>\r\n<p>潮 &amp; 汐</p>\r\n';
+  assert.equal(sourceText(raw), raw);
+  assert.equal(sourceText('  \x60\x60\x60html\n' + raw + '\n\x60\x60\x60\n'), raw);
+  assert.equal(sourceText('~~~html\n<p>Code</p>\n~~~'), '<p>Code</p>');
+  assert.equal(sourceText('plain text'), null);
+  assert.equal(sourceText('a < b'), null);
+});
+test('dynamic numeric readings follow calculations by default and can explicitly be pinned', () => {
+  const raw =
+    '<div id="total">3.14</div><script>document.getElementById("total").textContent = data</script>';
+  const doc = parseSource(raw),
+    m = blank();
+  m.edits.e0 = { text: { 0: '4.2' } };
+  assert.equal(exportSource(doc, m, []), raw.replace('3.14', '4.2'));
+  m.edits.e0.sync = true;
+  assert.match(exportSource(doc, m, []), /data-fold-labels/);
+});

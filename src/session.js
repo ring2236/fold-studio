@@ -1,4 +1,5 @@
 import { blank, exportSource, parseSource, inertHTML, clamp } from './model.js';
+import { readWidth } from './reading.js';
 import { detect, guessClass, inferSize, keyOf } from './layout.js';
 import { inertFrame, loadFrame, setSize, View, nodePage, initialLayout } from './view.js';
 import { validateState, projectFormat } from './project.js';
@@ -115,6 +116,7 @@ export class Session {
         tab: 'format',
         group: '',
         width,
+        readWidth: 0,
         height,
         dirtyDraft: false,
         isDirty: false,
@@ -156,6 +158,11 @@ export class Session {
     const view = $('#viewport'),
       p = parseFloat(getComputedStyle($('#pad')).paddingTop) * 2;
     if (!this.ids.length) {
+      const w = readWidth(this);
+      if (this.w !== w) {
+        this.w = w;
+        this.frame.style.width = w + 'px';
+      }
       const base = this.model.options.height || this.height;
       this.frame.style.height = base + 'px';
       this.h = Math.max(base, this.d.documentElement.scrollHeight, this.d.body.scrollHeight);
@@ -226,6 +233,7 @@ export class Session {
     this.changed({ scroll: true });
   }
   refreshOptions() {
+    this.readWidth = 0;
     this.view.restoreLayout();
     if (!this.list().includes(this.current)) this.current = this.list()[0];
     this.selected = null;
