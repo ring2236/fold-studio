@@ -148,13 +148,10 @@ try {
   const pos = await el('#viewport').evaluate((el) => el.scrollTop);
   await click('#play');
   const preview = page.frameLocator('#show');
-  await preview.locator('#plot').waitFor();
-  await page.waitForFunction(() => document.querySelector('#show').contentWindow != null);
-  await preview
-    .locator('#plot')
-    .evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-  assert.ok((await preview.locator('body').evaluate(() => scrollY)) > 0);
+  // Interact as soon as Playwright can reach the control, without an artificial settle delay.
   await preview.locator('#switch button').last().click();
+  assert.equal(await el('#playback').getAttribute('aria-busy'), null);
+  assert.ok((await preview.locator('body').evaluate(() => scrollY)) > 0);
   assert.equal(await preview.locator('#plot text').first().textContent(), '相对水位（米）');
   assert.match(await preview.locator('#peak').textContent(), /^第二天/);
   await click('#exit');

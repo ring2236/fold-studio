@@ -69,10 +69,22 @@ try {
   await editor.locator('[data-group="1"]').click();
   await editor.locator('#play').click();
   await editor.locator('#modal [data-do=apply]').click();
-  const preview = editor.frameLocator('#show').frameLocator('iframe');
+  const preview = editor.frameLocator('#show');
   await preview.locator('#switch button').last().click();
   assert.match(await preview.locator('#peak').textContent(), /^第二天/);
   assert.equal(await preview.locator('body').evaluate(() => !!window.chrome?.runtime?.id), false);
+  assert.equal(await preview.locator('body').evaluate(() => self.origin), 'null');
+  assert.equal(
+    await preview.locator('body').evaluate(() => {
+      try {
+        localStorage.getItem('draft');
+        return true;
+      } catch {
+        return false;
+      }
+    }),
+    false,
+  );
   assert.equal(
     await preview.locator('body').evaluate(() => {
       try {
@@ -91,6 +103,16 @@ try {
   console.log(
     'Extension ZIP loads the local source via its registered action, previews without privileged APIs, exports original bytes.',
   );
+  await editor.locator('#goHome').click();
+  await editor.locator('[data-demo=ride]').click();
+  await editor.locator('#thumbs .thumb.current').waitFor();
+  await editor.locator('#play').click();
+  await editor.locator('#playback:not([aria-busy]) #show').waitFor();
+  await preview.locator('#start.active').waitFor();
+  await editor.keyboard.press('ArrowRight');
+  await preview.locator('#streets.active').waitFor();
+  await editor.locator('#exit').click();
+  console.log('A second preview accepts keyboard navigation without clicking the slide.');
   await home.goto('about:blank');
   const fallback = await action();
   await fallback.locator('#homeNote:visible').waitFor();

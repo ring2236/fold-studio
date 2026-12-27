@@ -178,7 +178,8 @@ try {
     await click('#play');
     const preview = page.frameLocator('#show');
     await preview.locator('#streets.active').waitFor();
-    await preview.locator('#next').click();
+    await el('#playback:not([aria-busy]) #show').waitFor();
+    await page.keyboard.press('ArrowRight');
     await preview.locator('#model.active').waitFor();
     await preview.locator('#delay').fill('6');
     assert.equal(await preview.locator('#km').textContent(), '1.00');

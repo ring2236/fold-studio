@@ -1,6 +1,6 @@
 {
   "name": "fold-html-studio",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "type": "module",
   "description": "Local-first visual editing for HTML reports, slides and articles. Available on the web and as a Chromium extension.",

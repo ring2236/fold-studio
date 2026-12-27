@@ -252,14 +252,35 @@ function play() {
     const raw = s.html();
     const run = () => {
       closeModal();
-      $('#playback').hidden = false;
-      const frame = $('#show');
       const html = previewAt(previewHTML(raw), readingPoint(s));
+      const frame = $('#show'),
+        playback = $('#playback');
+      playback.setAttribute('aria-busy', 'true');
+      playback.hidden = false;
+      // Let the child commit its reading position before exposing the first clickable frame.
+      let paint, disconnect;
+      const ready = () => {
+        paint = requestAnimationFrame(() => {
+          paint = requestAnimationFrame(() => {
+            playback.removeAttribute('aria-busy');
+            frame.focus({ preventScroll: true });
+            frame.contentWindow?.focus();
+          });
+        });
+      };
+      s.endPreview = () => {
+        cancelAnimationFrame(paint);
+        disconnect?.();
+        playback.removeAttribute('aria-busy');
+      };
       if (inExtension) {
-        s.endPreview = extensionPreview(frame, html);
+        disconnect = extensionPreview(frame, html, ready);
         return;
       }
-      frame.onload = () => frame.focus();
+      frame.onload = () => {
+        frame.onload = null;
+        ready();
+      };
       s.previewURL = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
       frame.src = s.previewURL;
     };

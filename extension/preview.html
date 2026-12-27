@@ -4,31 +4,33 @@
     <meta charset="utf-8" />
     <meta name="referrer" content="no-referrer" />
     <title>叠页 · 隔离预览</title>
-    <style>
-      body {
-        margin: 0;
-      }
-      iframe {
-        display: block;
-        width: 100vw;
-        height: 100vh;
-        border: 0;
-      }
-    </style>
   </head>
   <body>
-    <iframe sandbox="allow-scripts" title="演示内容" referrerpolicy="no-referrer"></iframe>
     <script>
-      // This MV3 sandbox has no extension APIs. Pass the preview to a second opaque frame once.
-      const channel = new MessageChannel();
-      channel.port1.onmessage = (event) => {
-        channel.port1.close();
-        if (typeof event.data !== 'string') return;
-        const content = document.querySelector('iframe');
-        content.onload = () => content.focus();
-        content.srcdoc = event.data;
-      };
-      parent.postMessage({ type: 'fold:preview', token: location.hash.slice(1) }, '*', [channel.port2]);
+      // This packaged, opaque sandbox is the preview document. It must never run with extension APIs.
+      (() => {
+        if (parent === window || self.origin !== 'null' || self.chrome?.runtime?.id) return;
+        const token = new URLSearchParams(location.search).get('launch');
+        if (!token) return;
+        const channel = new MessageChannel();
+        channel.port1.onmessage = (event) => {
+          channel.port1.onmessage = null;
+          if (typeof event.data !== 'string') return;
+          // Replace only the sandbox's own document. All scripts stay inside this opaque, CSP-limited frame.
+          document.open();
+          window.addEventListener(
+            'load',
+            () => {
+              channel.port1.postMessage('loaded');
+              channel.port1.close();
+            },
+            { once: true },
+          );
+          document.write(event.data);
+          document.close();
+        };
+        parent.postMessage({ type: 'fold:preview', token }, '*', [channel.port2]);
+      })();
     </script>
   </body>
 </html>

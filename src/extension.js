@@ -20,23 +20,31 @@ export async function receiveFile(library, openSource) {
   library.show('无法自动读取该文件。请在下方重新选择 UTF-8 编码的本地 HTML。');
 }
 
-export function extensionPreview(frame, html) {
+export function extensionPreview(frame, html, rendered) {
   const token = crypto.randomUUID();
-  const dispose = () => window.removeEventListener('message', ready);
+  let channel;
+  const dispose = () => {
+    window.removeEventListener('message', ready);
+    channel?.close();
+  };
   function ready(event) {
     if (
       event.source !== frame.contentWindow ||
+      event.origin !== 'null' ||
       event.data?.type !== 'fold:preview' ||
       event.data.token !== token ||
       !event.ports[0]
     )
       return;
     dispose();
-    event.ports[0].postMessage(html);
-    event.ports[0].close();
-    frame.focus();
+    channel = event.ports[0];
+    channel.onmessage = () => {
+      channel.close();
+      rendered();
+    };
+    channel.postMessage(html);
   }
   window.addEventListener('message', ready);
-  frame.src = chrome.runtime.getURL('preview.html') + '#' + token;
+  frame.src = chrome.runtime.getURL('preview.html') + '?launch=' + token;
   return dispose;
 }

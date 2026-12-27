@@ -743,3 +743,18 @@ kbd {
   width: auto;
   accent-color: var(--accent);
 }
+
+#previewPending {
+  display: none;
+  position: absolute;
+  inset: 0;
+  color: #fff;
+  place-items: center;
+}
+#playback[aria-busy] #previewPending {
+  display: grid;
+}
+#playback[aria-busy] #show {
+  visibility: hidden;
+  pointer-events: none;
+}

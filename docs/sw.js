@@ -1,7 +1,7 @@
 // Cache only the public app shell. Never cache imports, URL parameters or arbitrary requests.
 const scope = self.registration.scope;
 const key = 'fold-studio:' + scope + ':';
-const version = key + 'b4d61714801b7ec73b';
+const version = key + '30dc3db15624143820';
 const files = ['index.html', 'manifest.webmanifest', 'fold-192.png', 'fold-512.png'];
 self.addEventListener('install', (event) => {
   event.waitUntil(
