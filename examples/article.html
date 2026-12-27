@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>窗边植物笔记</title>
+<style>
+body{max-width:800px;background:#f4f1e9;color:#183529;font:21px/1.8 Georgia,"Songti SC",serif;margin:auto;padding:80px 36px}
+h1{font-size:54px;line-height:1.25}h2{font-size:30px}em{color:#b75632}p{margin:25px auto}section{border-top:1px solid #9ab2a2;margin-top:40px}button{font:inherit;padding:8px 18px;border:1px solid;border-radius:10px;background:none;cursor:pointer;color:inherit}
+aside{padding:20px;border-radius:14px;background:#d8e6d5}
+</style></head>
+<body><main><header>GREEN JOURNAL　 /　 01</header>
+<h1>窗边的一小片绿</h1><p>试着在每天的<em>同一时间</em>，观察一盆植物。哪一片叶子发生了变化？</p>
+<section><h2>第一天 · 描述颜色</h2><p>从浅绿到深绿，写下你看到的三种颜色。</p></section>
+<section><h2>第二天 · 留意方向</h2><p>记录叶片朝向。用一张简单的速写标出光从哪边来。</p></section>
+<section><h2>第三天 · 对照笔记</h2><p>翻回第一天的记录，看看有没有不同。</p></section>
+<aside>我今天看到了什么？　<button type="button" id="record">记录一次</button>　<output id="total">0</output></aside>
+</main><script>let count=0;document.getElementById('record').onclick=()=>{document.getElementById('total').textContent=++count}</script></body></html>

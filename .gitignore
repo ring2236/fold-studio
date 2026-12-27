@@ -1,0 +1,13 @@
+node_modules/
+dist/
+coverage/
+test-results/
+*.log
+.DS_Store
+.env*
+*.fold.json
+*.fold-tasks.json
+*.fold-patch.json
+*.local.html
+*-edited.html
+playwright-report/

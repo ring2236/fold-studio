@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>十分钟骑行圈 · 交互演示</title>
+<style>
+*{box-sizing:border-box}html,body{height:100%;overflow:hidden;margin:0}
+body{background:#0c2422;font:26px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#103b34}
+button,input{font:inherit;color:inherit;cursor:pointer}button{background:transparent;border:1px solid currentColor;padding:7px 18px;border-radius:30px}
+main{position:absolute;inset:50% auto auto 50%;width:1440px;height:810px;transform:translate(-50%,-50%) scale(var(--scale,1))}
+.slide{position:absolute;inset:0;padding:72px 83px 85px;display:none;overflow:hidden;background:#f6f7ef}
+.slide.active{display:block}.night{background:#0c3934;color:#f6fff3}
+h1,h2,h3,p,figure{margin:0}.top{height:64px;display:flex;align-items:flex-start;justify-content:space-between;border-bottom:1px solid #70908777;letter-spacing:.09em;font-size:21px;font-weight:600}
+.top span{font:20px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.06em}
+.top b:before{content:'✳';font-size:24px;line-height:1;margin-right:16px;color:#199777}
+.night .top b:before,.night em{color:#d8fd64}
+em{font-style:normal;color:#128461}h1{font-size:109px;line-height:1.15;letter-spacing:-4px;margin:93px 0 30px;font-weight:750}
+h2{font-size:64px;line-height:1.25;letter-spacing:-2px;margin:44px 0 17px}
+.sub{font-size:28px;line-height:1.7;color:#526e64}.night .sub{color:#bcdbcd}
+.route{position:absolute;width:715px;height:635px;right:15px;top:118px;pointer-events:none}
+.sign{position:absolute;bottom:76px;left:84px;font:20px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.05em;color:#619380}.night .sign{color:#a7c9b9}
+footer{position:absolute;right:78px;bottom:61px;display:flex;gap:18px;align-items:center;font:21px/1.2 ui-monospace,monospace;z-index:10;color:#165043}
+footer button{height:53px;width:53px;display:grid;place-items:center;font-size:27px;padding:0}footer button:hover{color:#0c3934;background:#b8ed79}footer button:disabled{opacity:.35;cursor:default}
+main:has(.active.night) footer{color:#e7f3e7}
+.cards{margin-top:60px;display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
+.cards article{padding:34px 33px 39px;background:#e2ebdd;border-radius:20px}
+.cards article:nth-child(2){background:#d6f881}.cards article:last-child{background:#144d40;color:#fff}
+.cards b{font:italic 34px Georgia,serif}h3{font-size:38px;margin:42px 0 12px}.cards p{font-size:25px}
+.plan{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:62px;margin-top:38px}
+.plan label{display:block;font-weight:550;margin-bottom:20px}
+.plan input{width:100%;accent-color:#18755a;margin:15px 0;height:28px}
+.val{font:90px/1.05 Georgia,serif;color:#137055}.units{font-size:25px;margin-left:12px}
+.track{padding:44px;background:#ddecdf;border-radius:28px}.track p{font-size:23px;margin-top:12px}
+#circle{border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 50%,#f1fea5 1%,#cbf275 32%,transparent 33%,transparent 44%,#87caa3 45%,#87caa3 46%,transparent 47%,transparent 60%,#429478 61%,#429478 62%,transparent 63%);width:360px;height:360px;margin:0 auto;font-weight:650}
+.bars{margin-top:60px}.bar{display:grid;grid-template-columns:180px 1fr 120px;gap:29px;align-items:center;margin:30px 0}.bar i{height:54px;background:#57ac89;border-radius:7px}.bar:nth-child(2) i{background:#d6fa66}.bar b{font:46px Georgia,serif}
+#goal{text-align:center;padding-top:110px}#goal p{font-size:26px;margin-top:30px}
+#goal h2{font-size:80px}#again{margin-top:48px;padding:13px 32px;background:#103f33;color:#fff}
+@media print{html,body,main{height:auto;overflow:visible;position:static;transform:none}section.slide{position:relative;display:block;width:1440px;height:810px;break-after:page;print-color-adjust:exact}footer{display:none}@page{size:1440px 810px;margin:0}}
+</style></head>
+<body data-slide-width="1440" data-slide-height="810">
+<main class="deck">
+<section class="slide night active" id="start">
+<div class="top"><b>街道观察室</b><span>MOBILITY STUDIES　 /　01</span></div>
+<svg class="route" viewBox="0 0 715 635" xmlns="http://www.w3.org/2000/svg" aria-label="城市路网中的环形骑行线">
+<defs><pattern id="lanes" width="88" height="112" patternUnits="userSpaceOnUse" patternTransform="rotate(29)"><path d="M0 0V112 M46 0V112 M0 0H88 M0 44H88 M0 72H46" stroke="#346057" stroke-width="2" fill="none"/></pattern><clipPath id="round"><circle cx="372" cy="292" r="258"/></clipPath></defs>
+<g clip-path="url(#round)">
+<rect x="80" y="10" width="605" height="566" fill="#144941"/><rect x="80" y="10" width="605" height="566" fill="url(#lanes)"/>
+<path d="M350 -10Q440 130 292 230T264 504L223 585" fill="none" stroke="#5cc1af" stroke-width="58"/>
+<path d="M350 -10Q440 130 292 230T264 504L223 585" fill="none" stroke="#b9e3cf" stroke-width="2"/>
+<path d="M90 333L594 64M32 293L535 577M421 611L659 145M231 491L558 470" stroke="#85a499" fill="none" stroke-width="3"/>
+<g fill="none" stroke="#e7f5cb" stroke-opacity=".55" stroke-dasharray="4 7"><circle cx="372" cy="292" r="184"/><circle cx="372" cy="292" r="103"/></g>
+<path d="M159 368L283 309Q303 299 318 314L405 376Q423 391 439 369L548 182L473 136L420 200H366" fill="none" stroke="#132e2b" stroke-width="19" stroke-linejoin="round"/><path d="M159 368L283 309Q303 299 318 314L405 376Q423 391 439 369L548 182L473 136L420 200H366" fill="none" stroke="#dcfa6f" stroke-width="10" stroke-linejoin="round"/>
+<g fill="#143f36" stroke="#e5ff86" stroke-width="6"><circle cx="159" cy="368" r="12"/><circle cx="426" cy="379" r="11"/><circle cx="548" cy="182" r="11"/><circle cx="365" cy="200" r="13"/></g></g>
+<circle cx="372" cy="292" r="258" fill="none" stroke="#779f8a" stroke-width="2"/>
+<g transform="translate(382 227)"><rect width="187" height="79" rx="13" fill="#e0fb7b"/><g fill="none" stroke="#113930" stroke-width="3"><circle cx="36" cy="46" r="13"/><circle cx="78" cy="46" r="13"/><path d="M36 46L48 27L59 46H36M59 46L71 28H48M78 46L69 18L76 18M42 23H52"/></g><text x="100" y="48" font-size="24" fill="#133b33" font-weight="600">10 min</text></g>
+<path d="M495 482L545 539H631" fill="none" stroke="#bedecb" stroke-width="1.5"/><circle cx="495" cy="482" r="5" fill="#ecfdba"/><text x="546" y="525" font-size="18" fill="#c8e2d2">骑行半径</text>
+</svg>
+<h1>十分钟<br><em>骑行圈</em></h1>
+<p class="sub">从家门口出发，<br>一辆自行车能带我们走多远？</p>
+<div class="sign">城市出行研究　 /　 交互示例</div>
+<aside hidden>先请大家想一想，家附近哪一个去处适合骑车前往？这组页面使用虚构的教学数据。</aside>
+</section>
+<section class="slide" id="streets">
+<div class="top"><b>沿途观察</b><span>STREET NOTES</span></div>
+<h2>出门前，先看这三件事</h2><p class="sub">把一条常走的路线拆开看，每一段都有不同的需求。</p>
+<div class="cards"><article><b>01</b><h3>连得上吗？</h3><p>骑行道有没有突然中断？路口能否连续通过？</p></article><article><b>02</b><h3>等得久吗？</h3><p>等灯、过街和绕行，都会压缩真正骑车的时间。</p></article><article><b>03</b><h3>停在哪里？</h3><p>抵达之后，能否在目的地附近找到合适的停车点？</p></article></div>
+<div class="sign">观察框架　 /　 示例</div><aside hidden>想一想最近一次骑行的体验，哪一段最容易耽误时间？</aside>
+</section>
+<section class="slide" id="model">
+<div class="top"><b>动手试算</b><span>INTERACTIVE MODEL</span></div>
+<h2>等灯两分钟，还能骑多远？</h2><p class="sub">假设总时长为 10 分钟，骑行速度恒定为每小时 15 公里。</p>
+<div class="plan"><div class="track"><label for="delay">停等时间 · <output id="minutes">2</output> 分钟</label><input type="range" min="0" max="10" value="2" id="delay">
+<div><output class="val" id="km">2.00</output><span class="units">公里</span></div><p>可骑里程 = 15 ×（10 − 停等分钟数）÷ 60</p></div>
+<div><div id="circle">起点</div></div></div>
+<div class="sign">简化计算　 /　 未计入路网绕行</div><aside hidden>拖动滑块，观察等待时间如何改变可骑里程。直线半径只作示意。</aside>
+</section>
+<section class="slide night" id="data">
+<div class="top"><b>情境比较</b><span>TRAVEL TIME</span></div>
+<h2>同样的十分钟，不同的可达距离</h2><p class="sub">保持骑行速度不变，只改变停等时间。</p>
+<div class="bars"><div class="bar"><span>等 4 分钟</span><i style="width:60%"></i><b>1.5 km</b></div><div class="bar"><span>等 2 分钟</span><i style="width:80%"></i><b>2.0 km</b></div><div class="bar"><span>没有停等</span><i style="width:100%"></i><b>2.5 km</b></div></div>
+<div class="sign">教学数据　 /　 理想条件下的可骑里程</div><aside hidden>减少两分钟停等，就多出五百米的可骑里程。</aside>
+</section>
+<section class="slide" id="end">
+<div class="top"><b>开放讨论</b><span>FIELD STUDY</span></div>
+<div id="goal"><h2>如果多出 <em>500 米</em>，<br>你会去哪里？</h2><p class="sub">选一条熟悉的路线，试着记录实际骑行与停等的时间。</p><button id="again">再做一次实验　↗</button></div>
+<div class="sign">街道观察室　 /　 讨论</div><aside hidden>邀请听众提出一个现实中的目的地。</aside>
+</section>
+<footer><button id="prev" aria-label="上一页">←</button><span id="counter">01 / 05</span><button id="next" aria-label="下一页">→</button></footer>
+</main>
+<script>
+const slides=[...document.querySelectorAll('section.slide')];
+const get=id=>document.getElementById(id);
+let current=0;
+function fit(){document.documentElement.style.setProperty('--scale',Math.min(innerWidth/1440,innerHeight/810))}
+function go(n){
+ current=Math.max(0,Math.min(n,slides.length-1));
+ slides.forEach((s,i)=>s.classList.toggle('active',current===i));
+ get('prev').disabled=current===0;get('next').disabled=current===slides.length-1;
+ get('counter').textContent=String(current+1).padStart(2,'0')+' / '+String(slides.length).padStart(2,'0');
+ try{history.replaceState(null,'','#'+(current+1))}catch{}
+}
+get('prev').onclick=()=>go(current-1);get('next').onclick=()=>go(current+1);
+get('again').onclick=()=>go(slides.indexOf(get('model')));
+addEventListener('keydown',e=>{if(e.target.matches('input,button'))return;
+ if(['ArrowRight','PageDown',' '].includes(e.key))go(current+1);
+ if(['ArrowLeft','PageUp'].includes(e.key))go(current-1)});
+function calculate(){
+ const n=Number(get('delay').value);
+ get('minutes').textContent=n;get('km').textContent=((10-n)/4).toFixed(2);
+ get('circle').style.backgroundSize='100% 100%';
+ get('circle').style.transform='scale('+(1-n*.075)+')'
+}
+get('delay').oninput=calculate;addEventListener('resize',fit);calculate();fit();go(+location.hash.slice(1)-1||0);
+</script></body></html>
